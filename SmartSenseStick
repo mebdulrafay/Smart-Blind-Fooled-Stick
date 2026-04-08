@@ -1,0 +1,75 @@
+/**
+ * Project: Smart SenseStick
+ * Author: Hafiz Abdul Rafay 
+ * Description: Arduino-based assistive navigation for the visually impaired.
+ * Logic: Variable audio feedback based on HC-SR04 ultrasonic distance readings.
+ */
+
+// Pin definitions
+#define TRIG_PIN 9
+#define ECHO_PIN 10
+#define BUZZER_PIN 8
+
+// Constants for tuning
+const int CLOSE_THRESHOLD = 20;   // cm
+const int MEDIUM_THRESHOLD = 50;  // cm
+
+long duration;
+int distance;
+
+void setup() {
+  // Initialize pins
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  
+  // Start Serial communication for debugging
+  Serial.begin(9600);
+  Serial.println("--- Smart SenseStick Initialized ---");
+}
+
+void loop() {
+  // 1. Trigger the ultrasonic pulse
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  // 2. Measure the response time (echo)
+  duration = pulseIn(ECHO_PIN, HIGH);
+
+  // 3. Convert time to distance in cm
+  // Formula: (Time * Speed of Sound) / 2
+  distance = duration * 0.034 / 2;
+
+  // 4. Debug output to Serial Monitor
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+
+  // 5. Alert Logic
+  if (distance > 0 && distance < CLOSE_THRESHOLD) {
+    // ZONE: Very Close (Red)
+    // High-pitched, rapid beeping
+    tone(BUZZER_PIN, 2000); 
+    delay(100);
+    noTone(BUZZER_PIN);
+    delay(100);
+  } 
+  else if (distance >= CLOSE_THRESHOLD && distance < MEDIUM_THRESHOLD) {
+    // ZONE: Medium Range (Yellow)
+    // Lower-pitched, slower beeping
+    tone(BUZZER_PIN, 1000);
+    delay(400);
+    noTone(BUZZER_PIN);
+    delay(400);
+  } 
+  else {
+    // ZONE: Safe (Green)
+    noTone(BUZZER_PIN);
+  }
+
+  // Small delay to stabilize readings
+  delay(50);
+}
